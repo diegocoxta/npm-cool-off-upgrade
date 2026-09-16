@@ -70,6 +70,10 @@ it fixed.
    - `--type patch` / `--type minor` filtering
    - `--ignore` with both repeated flags and a comma-separated list
    - each supported package manager (npm, yarn, pnpm, bun)
+   - if you add or change a package manager whose `install` and `installDev`
+     commands build to the exact same string, confirm `printUpdateCommands`
+     merges the dependencies/devDependencies groups into one instead of
+     printing them separately
 5. Update `README.md` if you changed behavior, options, or output.
 6. Write a clear PR description explaining the motivation and the change.
 

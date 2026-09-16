@@ -144,6 +144,63 @@ describe('run', () => {
         assert.ok(text.includes('npm install -D rimraf@1.4.0'));
     });
 
+    it('uses the "cooloff" config from package.json when no flags are given', async () => {
+        process.argv = ['node', 'index.js'];
+        stubProject({
+            packageManager: 'npm@10.0.0',
+            cooloff: { days: 10, type: 'minor', ignore: ['rimraf'] },
+            dependencies: { lodash: '^1.0.0' },
+            devDependencies: { rimraf: '^1.0.0' }
+        });
+        mock.method(global, 'fetch', async () => ({
+            ok: true,
+            json: async () => ({
+                time: {
+                    created: isoDaysAgo(999),
+                    '1.0.0': isoDaysAgo(400),
+                    '2.0.0': isoDaysAgo(30)
+                }
+            })
+        }));
+        const output = captureLog();
+
+        await run();
+        const text = output();
+
+        assert.ok(text.includes('⏳ Cool-off period: 10 day(s)'));
+        assert.ok(text.includes('🔎 Type filter: minor'));
+        assert.ok(text.includes('🚫 Ignored packages: rimraf'));
+        assert.ok(text.includes('✅ Everything is up to date'));
+    });
+
+    it('lets a CLI flag override the "cooloff" config from package.json', async () => {
+        process.argv = ['node', 'index.js', '--days', '20', '--ignore', 'lodash'];
+        stubProject({
+            packageManager: 'npm@10.0.0',
+            cooloff: { days: 10, type: 'minor', ignore: ['rimraf'] },
+            dependencies: { lodash: '^1.0.0' }
+        });
+        mock.method(global, 'fetch', async () => ({
+            ok: true,
+            json: async () => ({
+                time: {
+                    created: isoDaysAgo(999),
+                    '1.0.0': isoDaysAgo(400),
+                    '2.0.0': isoDaysAgo(30)
+                }
+            })
+        }));
+        const output = captureLog();
+
+        await run();
+        const text = output();
+
+        assert.ok(text.includes('⏳ Cool-off period: 20 day(s)'));
+        assert.ok(text.includes('🔎 Type filter: minor'));
+        assert.ok(text.includes('🚫 Ignored packages: lodash'));
+        assert.ok(text.includes('✅ Everything is up to date'));
+    });
+
     it('reports when everything is within the cool-off period', async () => {
         process.argv = ['node', 'index.js'];
         stubProject({

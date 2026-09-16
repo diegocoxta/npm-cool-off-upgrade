@@ -20,10 +20,20 @@ const TYPE_FILTERS = {
     patch: ['patch']
 };
 
-// Parses `--flag value` and `--flag=value` from an argv array.
-// `--ignore` is repeatable and also accepts a comma-separated list.
-function parseArgs(argv) {
-    const parsed = { days: DEFAULT_DAYS, type: DEFAULT_TYPE, ignore: [] };
+// Parses `--flag value` and `--flag=value` from an argv array, layered on top
+// of `overrides` (the "cooloff" field from package.json, see
+// `getCooloffConfig`) so CLI flags take priority over config, which takes
+// priority over the defaults. `--ignore` is repeatable and also accepts a
+// comma-separated list; passing it at all replaces `overrides.ignore` rather
+// than appending to it.
+function parseArgs(argv, overrides = {}) {
+    const parsed = {
+        days: overrides.days !== undefined ? overrides.days : DEFAULT_DAYS,
+        type: overrides.type !== undefined ? overrides.type : DEFAULT_TYPE,
+        ignore: overrides.ignore ? [...overrides.ignore] : []
+    };
+
+    let ignoreFlagSeen = false;
 
     for (let i = 0; i < argv.length; i++) {
         const arg = argv[i];
@@ -53,6 +63,10 @@ function parseArgs(argv) {
             }
             parsed.type = value;
         } else if (key === 'ignore') {
+            if (!ignoreFlagSeen) {
+                parsed.ignore = [];
+                ignoreFlagSeen = true;
+            }
             const names = String(value || '')
                 .split(',')
                 .map(name => name.trim())
@@ -62,6 +76,40 @@ function parseArgs(argv) {
     }
 
     return parsed;
+}
+
+// Reads and validates the "cooloff" field from package.json, if present, so
+// it can be used as the `overrides` base for `parseArgs`.
+function getCooloffConfig(pkg) {
+    const config = pkg && pkg.cooloff;
+    if (!config || typeof config !== 'object') return {};
+
+    const result = {};
+
+    if (config.days !== undefined) {
+        const n = Number(config.days);
+        if (!Number.isInteger(n) || n < 0) {
+            console.error(`❌ Invalid "cooloff.days" value in package.json: "${config.days}". Expected a non-negative integer.`);
+            process.exit(1);
+        }
+        result.days = n;
+    }
+
+    if (config.type !== undefined) {
+        if (!VALID_TYPES.includes(config.type)) {
+            console.error(`❌ Invalid "cooloff.type" value in package.json: "${config.type}". Expected one of: ${VALID_TYPES.join(', ')}.`);
+            process.exit(1);
+        }
+        result.type = config.type;
+    }
+
+    if (config.ignore !== undefined) {
+        result.ignore = [].concat(config.ignore)
+            .map(name => String(name).trim())
+            .filter(Boolean);
+    }
+
+    return result;
 }
 
 // ============================================================================
@@ -336,9 +384,10 @@ function readPackageJson(cwd) {
 }
 
 async function run() {
-    const { days, type, ignore } = parseArgs(process.argv.slice(2));
     const cwd = process.cwd();
     const pkg = readPackageJson(cwd);
+    const cooloffConfig = getCooloffConfig(pkg);
+    const { days, type, ignore } = parseArgs(process.argv.slice(2), cooloffConfig);
 
     const packageManager = detectPackageManager(cwd, pkg);
     const commands = getCommands(packageManager);
@@ -379,6 +428,7 @@ if (require.main === module) {
 
 module.exports = {
     parseArgs,
+    getCooloffConfig,
     toParts,
     cleanVersion,
     isSemverGreater,

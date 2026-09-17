@@ -3,7 +3,7 @@
 const { describe, it, mock, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
 
-const { parseArgs, getCooloffConfig, DEFAULT_DAYS, DEFAULT_TYPE } = require('../index');
+const { parseArgs, getCooloffConfig, COOLOFF_CONFIG_KEY, DEFAULT_DAYS, DEFAULT_TYPE } = require('../index');
 
 describe('parseArgs', () => {
     it('returns the defaults when no flags are given', () => {
@@ -127,25 +127,30 @@ describe('parseArgs', () => {
 });
 
 describe('getCooloffConfig', () => {
-    it('returns an empty object when there is no "cooloff" field', () => {
+    it(`returns an empty object when there is no "${COOLOFF_CONFIG_KEY}" field`, () => {
         assert.deepEqual(getCooloffConfig({}), {});
-        assert.deepEqual(getCooloffConfig({ cooloff: null }), {});
-        assert.deepEqual(getCooloffConfig({ cooloff: 'nope' }), {});
+        assert.deepEqual(getCooloffConfig({ [COOLOFF_CONFIG_KEY]: null }), {});
+        assert.deepEqual(getCooloffConfig({ [COOLOFF_CONFIG_KEY]: 'nope' }), {});
     });
 
     it('reads days, type and ignore from package.json', () => {
         assert.deepEqual(
-            getCooloffConfig({ cooloff: { days: 10, type: 'minor', ignore: ['typescript', 'eslint'] } }),
+            getCooloffConfig({
+                [COOLOFF_CONFIG_KEY]: { days: 10, type: 'minor', ignore: ['typescript', 'eslint'] }
+            }),
             { days: 10, type: 'minor', ignore: ['typescript', 'eslint'] }
         );
     });
 
     it('only returns the fields that are present', () => {
-        assert.deepEqual(getCooloffConfig({ cooloff: { days: 5 } }), { days: 5 });
+        assert.deepEqual(getCooloffConfig({ [COOLOFF_CONFIG_KEY]: { days: 5 } }), { days: 5 });
     });
 
     it('trims ignore entries and accepts a single string', () => {
-        assert.deepEqual(getCooloffConfig({ cooloff: { ignore: ' typescript ' } }), { ignore: ['typescript'] });
+        assert.deepEqual(
+            getCooloffConfig({ [COOLOFF_CONFIG_KEY]: { ignore: ' typescript ' } }),
+            { ignore: ['typescript'] }
+        );
     });
 
     describe('invalid input', () => {
@@ -158,15 +163,15 @@ describe('getCooloffConfig', () => {
             });
         }
 
-        it('exits on a non-integer cooloff.days value', () => {
+        it(`exits on a non-integer ${COOLOFF_CONFIG_KEY}.days value`, () => {
             const exit = stubExit();
-            assert.throws(() => getCooloffConfig({ cooloff: { days: 'soon' } }), /process\.exit/);
+            assert.throws(() => getCooloffConfig({ [COOLOFF_CONFIG_KEY]: { days: 'soon' } }), /process\.exit/);
             assert.deepEqual(exit.mock.calls[0].arguments, [1]);
         });
 
-        it('exits on an unknown cooloff.type value', () => {
+        it(`exits on an unknown ${COOLOFF_CONFIG_KEY}.type value`, () => {
             const exit = stubExit();
-            assert.throws(() => getCooloffConfig({ cooloff: { type: 'major' } }), /process\.exit/);
+            assert.throws(() => getCooloffConfig({ [COOLOFF_CONFIG_KEY]: { type: 'major' } }), /process\.exit/);
             assert.deepEqual(exit.mock.calls[0].arguments, [1]);
         });
     });

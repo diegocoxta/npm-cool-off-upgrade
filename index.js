@@ -13,6 +13,10 @@ const DEFAULT_DAYS = 7;
 const DEFAULT_TYPE = 'all';
 const VALID_TYPES = ['all', 'minor', 'patch'];
 
+// Full package name, used as the config key in the target project's
+// package.json (see `getCooloffConfig`) to avoid colliding with other tools.
+const COOLOFF_CONFIG_KEY = 'diegocoxta/npm-cool-off-upgrade';
+
 // Which update types each --type value lets through.
 const TYPE_FILTERS = {
     all: ['major', 'minor', 'patch'],
@@ -21,7 +25,7 @@ const TYPE_FILTERS = {
 };
 
 // Parses `--flag value` and `--flag=value` from an argv array, layered on top
-// of `overrides` (the "cooloff" field from package.json, see
+// of `overrides` (the cooloff config from package.json, see
 // `getCooloffConfig`) so CLI flags take priority over config, which takes
 // priority over the defaults. `--ignore` is repeatable and also accepts a
 // comma-separated list; passing it at all replaces `overrides.ignore` rather
@@ -78,10 +82,10 @@ function parseArgs(argv, overrides = {}) {
     return parsed;
 }
 
-// Reads and validates the "cooloff" field from package.json, if present, so
-// it can be used as the `overrides` base for `parseArgs`.
+// Reads and validates the `COOLOFF_CONFIG_KEY` field from package.json, if
+// present, so it can be used as the `overrides` base for `parseArgs`.
 function getCooloffConfig(pkg) {
-    const config = pkg && pkg.cooloff;
+    const config = pkg && pkg[COOLOFF_CONFIG_KEY];
     if (!config || typeof config !== 'object') return {};
 
     const result = {};
@@ -89,7 +93,7 @@ function getCooloffConfig(pkg) {
     if (config.days !== undefined) {
         const n = Number(config.days);
         if (!Number.isInteger(n) || n < 0) {
-            console.error(`❌ Invalid "cooloff.days" value in package.json: "${config.days}". Expected a non-negative integer.`);
+            console.error(`❌ Invalid "${COOLOFF_CONFIG_KEY}.days" value in package.json: "${config.days}". Expected a non-negative integer.`);
             process.exit(1);
         }
         result.days = n;
@@ -97,7 +101,7 @@ function getCooloffConfig(pkg) {
 
     if (config.type !== undefined) {
         if (!VALID_TYPES.includes(config.type)) {
-            console.error(`❌ Invalid "cooloff.type" value in package.json: "${config.type}". Expected one of: ${VALID_TYPES.join(', ')}.`);
+            console.error(`❌ Invalid "${COOLOFF_CONFIG_KEY}.type" value in package.json: "${config.type}". Expected one of: ${VALID_TYPES.join(', ')}.`);
             process.exit(1);
         }
         result.type = config.type;
@@ -429,6 +433,7 @@ if (require.main === module) {
 module.exports = {
     parseArgs,
     getCooloffConfig,
+    COOLOFF_CONFIG_KEY,
     toParts,
     cleanVersion,
     isSemverGreater,

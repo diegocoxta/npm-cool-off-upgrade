@@ -70,12 +70,13 @@ Both `--flag value` and `--flag=value` forms are accepted.
 
 ### Config in `package.json`
 
-Instead of (or in addition to) flags, you can set defaults in a `cooloff` field
-in the project's `package.json`:
+Instead of (or in addition to) flags, you can set defaults in a
+`"diegocoxta/npm-cool-off-upgrade"` field (the full package name) in the
+project's `package.json`:
 
 ```json
 {
-  "cooloff": {
+  "diegocoxta/npm-cool-off-upgrade": {
     "days": 10,
     "type": "minor",
     "ignore": ["typescript", "eslint"]
@@ -83,7 +84,7 @@ in the project's `package.json`:
 }
 ```
 
-Any CLI flag you pass still wins over the matching `cooloff` value — `--ignore`
+Any CLI flag you pass still wins over the matching config value — `--ignore`
 in particular replaces the config's `ignore` list rather than adding to it.
 
 ### Examples
@@ -126,7 +127,8 @@ pnpm add -D vite@5.4.2
 ## How it works
 
 1. Reads `package.json` from the current directory, then parses the CLI
-   options on top of its `cooloff` field (CLI flags win over config).
+   options on top of its `"diegocoxta/npm-cool-off-upgrade"` field (CLI flags
+   win over config).
 2. Detects the package manager, in priority order:
    - the `packageManager` field in `package.json` (e.g. `"pnpm@8.6.0"`)
    - a known lock file (`package-lock.json`, `yarn.lock`, `pnpm-lock.yaml`, `bun.lockb`, …)

@@ -53,12 +53,13 @@ functions and mocks `console.log`/`fetch`/`fs` as needed.
 The pipeline in `run()`:
 
 1. **Read `package.json`** from `cwd` (`readPackageJson`), exiting with an error if missing/invalid.
-2. **Read the `cooloff` config** (`getCooloffConfig`) — an optional `cooloff` field in
-   `package.json` (`{ days, type, ignore }`) used as the base `overrides` for `parseArgs`,
-   validated the same way as the matching CLI flags.
+2. **Read the cooloff config** (`getCooloffConfig`) — an optional field, keyed by the full
+   package name (`COOLOFF_CONFIG_KEY`, `"diegocoxta/npm-cool-off-upgrade"`), in the analyzed
+   project's `package.json` (`{ days, type, ignore }`) used as the base `overrides` for
+   `parseArgs`, validated the same way as the matching CLI flags.
 3. **Parse args** (`parseArgs`) — supports `--days`, `--type` (`all`/`minor`/`patch`), and
    repeatable/comma-separated `--ignore`, in both `--flag value` and `--flag=value` forms. Any
-   flag actually passed wins over the `cooloff` config, which wins over the hardcoded defaults;
+   flag actually passed wins over the cooloff config, which wins over the hardcoded defaults;
    passing `--ignore` at all replaces the config's `ignore` list rather than appending to it.
 4. **Detect the package manager** (`detectPackageManager`): the `packageManager` field in
    `package.json` takes priority, then a known lock file (`detectFromLockFile`), then falls back

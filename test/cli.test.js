@@ -8,7 +8,8 @@ const {
     printUpdateCommands,
     readPackageJson,
     run,
-    getCommands
+    getCommands,
+    COOLOFF_CONFIG_KEY
 } = require('../index');
 
 function isoDaysAgo(days) {
@@ -144,11 +145,11 @@ describe('run', () => {
         assert.ok(text.includes('npm install -D rimraf@1.4.0'));
     });
 
-    it('uses the "cooloff" config from package.json when no flags are given', async () => {
+    it(`uses the "${COOLOFF_CONFIG_KEY}" config from package.json when no flags are given`, async () => {
         process.argv = ['node', 'index.js'];
         stubProject({
             packageManager: 'npm@10.0.0',
-            cooloff: { days: 10, type: 'minor', ignore: ['rimraf'] },
+            [COOLOFF_CONFIG_KEY]: { days: 10, type: 'minor', ignore: ['rimraf'] },
             dependencies: { lodash: '^1.0.0' },
             devDependencies: { rimraf: '^1.0.0' }
         });
@@ -173,11 +174,11 @@ describe('run', () => {
         assert.ok(text.includes('✅ Everything is up to date'));
     });
 
-    it('lets a CLI flag override the "cooloff" config from package.json', async () => {
+    it(`lets a CLI flag override the "${COOLOFF_CONFIG_KEY}" config from package.json`, async () => {
         process.argv = ['node', 'index.js', '--days', '20', '--ignore', 'lodash'];
         stubProject({
             packageManager: 'npm@10.0.0',
-            cooloff: { days: 10, type: 'minor', ignore: ['rimraf'] },
+            [COOLOFF_CONFIG_KEY]: { days: 10, type: 'minor', ignore: ['rimraf'] },
             dependencies: { lodash: '^1.0.0' }
         });
         mock.method(global, 'fetch', async () => ({

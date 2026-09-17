@@ -17,19 +17,15 @@ const VALID_TYPES = ['all', 'minor', 'patch'];
 // package.json (see `getCooloffConfig`) to avoid colliding with other tools.
 const COOLOFF_CONFIG_KEY = 'diegocoxta/npm-cool-off-upgrade';
 
-// Which update types each --type value lets through.
 const TYPE_FILTERS = {
     all: ['major', 'minor', 'patch'],
     minor: ['minor', 'patch'],
     patch: ['patch']
 };
 
-// Parses `--flag value` and `--flag=value` from an argv array, layered on top
-// of `overrides` (the cooloff config from package.json, see
-// `getCooloffConfig`) so CLI flags take priority over config, which takes
-// priority over the defaults. `--ignore` is repeatable and also accepts a
-// comma-separated list; passing it at all replaces `overrides.ignore` rather
-// than appending to it.
+// `overrides` (from the cooloff config, see `getCooloffConfig`) is the base
+// before CLI flags apply; passing `--ignore` at all replaces
+// `overrides.ignore` rather than appending to it.
 function parseArgs(argv, overrides = {}) {
     const parsed = {
         days: overrides.days !== undefined ? overrides.days : DEFAULT_DAYS,
@@ -82,8 +78,6 @@ function parseArgs(argv, overrides = {}) {
     return parsed;
 }
 
-// Reads and validates the `COOLOFF_CONFIG_KEY` field from package.json, if
-// present, so it can be used as the `overrides` base for `parseArgs`.
 function getCooloffConfig(pkg) {
     const config = pkg && pkg[COOLOFF_CONFIG_KEY];
     if (!config || typeof config !== 'object') return {};
@@ -132,7 +126,6 @@ function cleanVersion(raw) {
     return match ? match[0] : null;
 }
 
-// Returns true when v1 is strictly greater than v2.
 function isSemverGreater(v1, v2) {
     if (INVALID_VERSIONS.includes(v1) || !v1 || !v2) return false;
 
@@ -148,8 +141,7 @@ function isSemverGreater(v1, v2) {
     return false;
 }
 
-// Classifies an upgrade from `local` to `remote` (assumes remote > local).
-// major changed -> "major"; minor changed -> "minor"; otherwise -> "patch".
+// Assumes `remote` > `local`; callers filter that with `isSemverGreater` first.
 function getUpdateType(local, remote) {
     const [localMajor, localMinor] = toParts(local);
     const [remoteMajor, remoteMinor] = toParts(remote);
@@ -163,7 +155,7 @@ function getUpdateType(local, remote) {
 // NPM registry
 // ============================================================================
 
-// Fetches a package's metadata. Returns null on error or private package.
+// The npm registry returns 404 for missing and private packages alike.
 async function getPackageData(packageName) {
     try {
         const response = await fetch(`https://registry.npmjs.org/${packageName}`);
@@ -174,7 +166,6 @@ async function getPackageData(packageName) {
     }
 }
 
-// Finds the most recent stable version published more than `days` days ago.
 // Returns { version, date } (date as YYYY-MM-DD) or null.
 function getLatestStableOverDays(timeObj, days) {
     const cutoff = new Date();
@@ -199,8 +190,6 @@ function getLatestStableOverDays(timeObj, days) {
 // Package manager detection
 // ============================================================================
 
-// Supported managers: which lock file identifies each one and how they build
-// the install command for dependencies and devDependencies.
 const PACKAGE_MANAGERS = {
     npm: {
         lockFiles: ['package-lock.json', 'npm-shrinkwrap.json'],
@@ -226,14 +215,13 @@ const PACKAGE_MANAGERS = {
 
 const DEFAULT_PACKAGE_MANAGER = 'npm';
 
-// Reads the "packageManager" field from package.json (e.g. "pnpm@8.6.0" -> "pnpm").
+// e.g. "pnpm@8.6.0" -> "pnpm".
 function detectFromPackageJson(pkg) {
     if (!pkg || typeof pkg.packageManager !== 'string') return null;
     const name = pkg.packageManager.split('@')[0].trim();
     return PACKAGE_MANAGERS[name] ? name : null;
 }
 
-// Looks for a known lock file in the given directory.
 function detectFromLockFile(cwd) {
     for (const [name, config] of Object.entries(PACKAGE_MANAGERS)) {
         if (config.lockFiles.some(file => fs.existsSync(path.join(cwd, file)))) {
@@ -243,7 +231,6 @@ function detectFromLockFile(cwd) {
     return null;
 }
 
-// Resolves the package manager in use.
 // Priority: package.json "packageManager" field > lock file > npm (default).
 function detectPackageManager(cwd, pkg) {
     return (
@@ -261,9 +248,7 @@ function getCommands(name) {
 // Dependency analysis
 // ============================================================================
 
-// Analyzes a set of dependencies and returns one row per package that has a
-// stable upgrade available within the cool-off period. Packages listed in
-// `ignore` (a Set of names) are skipped entirely.
+// `ignore` is a Set of names, not an array, for O(1) lookups below.
 async function analyzeDependencies(deps, section, days, ignore) {
     if (!deps || Object.keys(deps).length === 0) return [];
 
@@ -312,7 +297,6 @@ const TABLE_COLUMNS = [
     ['type', row => row.type]
 ];
 
-// Renders the results as a single Markdown table.
 function renderTable(rows) {
     const headers = TABLE_COLUMNS.map(([label]) => label);
     const body = rows.map(row => TABLE_COLUMNS.map(([, get]) => String(get(row))));
@@ -330,9 +314,8 @@ function renderTable(rows) {
     return [formatRow(headers), separator, ...body.map(formatRow)].join('\n');
 }
 
-// Prints the install commands using the exact versions listed in the table.
-// One command per group (dependencies / devDependencies), merging groups when
-// the package manager uses the exact same command for both.
+// Merges the dependencies/devDependencies groups when the package manager
+// builds the exact same command for both.
 function printUpdateCommands(commands, depRows, devDepRows) {
     const groups = [];
     if (depRows.length > 0) {
@@ -370,7 +353,6 @@ function printUpdateCommands(commands, depRows, devDepRows) {
 // Entry point
 // ============================================================================
 
-// Reads package.json from the given directory or exits with an error.
 function readPackageJson(cwd) {
     const pkgPath = path.resolve(cwd, 'package.json');
 

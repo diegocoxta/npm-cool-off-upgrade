@@ -37,6 +37,7 @@ npm run coverage  # node --test with coverage, enforced at 100% lines/functions/
 ## Code style
 
 - Only comment corner cases that would otherwise be hard to understand from reading the code alone. Omit comments that just restate basic/obvious behavior or purely stylistic/static choices.
+- When touching existing code, remove any pre-existing comment that doesn't meet that bar (e.g. one that just names what a simple function does) instead of leaving it in place.
 
 ## Architecture
 
@@ -86,8 +87,8 @@ SemVer here is intentionally minimal and hand-rolled (`toParts`, `isSemverGreate
 
 - **Stay dependency-free** — no runtime or dev dependencies, ever. Anything that would add a
   `node_modules/` will not be merged.
-- Match existing style: `'use strict'`, 4-space indentation, small pure functions, a short
-  comment above each function explaining what it does.
+- Match existing style: `'use strict'`, 4-space indentation, small pure functions, comments
+  only for corner cases (see "Code style" above).
 - Keep user-facing strings (console output, table headers) in English.
 - Update or add tests for any behavior change — `npm run coverage` must stay at 100%.
 - Update `README.md` whenever behavior, options, or output change.

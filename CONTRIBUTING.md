@@ -56,7 +56,10 @@ it fixed.
   Tests use `node:test`; anything that would add a `node_modules/` will not be
   merged.
 - Match the existing style: `'use strict'`, 4-space indentation, small pure
-  functions, and a short comment above each function explaining what it does.
+  functions. Only comment corner cases that would otherwise be hard to
+  understand from reading the code alone — omit comments that just restate
+  basic/obvious behavior. If you touch a function with a comment that no
+  longer meets that bar, remove it instead of leaving it in place.
 - Keep user-facing strings (console output, table headers) in English.
 
 ## Pull requests

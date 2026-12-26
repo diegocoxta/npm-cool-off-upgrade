@@ -122,7 +122,7 @@ function toParts(version) {
 
 // Extracts a clean "x.y.z" from a package.json range ("^1.2.3", "~1.2.3", ">=1.2.3").
 function cleanVersion(raw) {
-    const match = String(raw).match(/\d+\.\d+\.\d+/);
+    const match = String(raw).match(/\d{1,16}\.\d{1,16}\.\d{1,16}/);
     return match ? match[0] : null;
 }
 
